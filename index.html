@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경찰과 도둑 경품 추첨</title>
+<meta name="claude:search" content="경찰과 도둑 놀이가 끝난 뒤 학생들에게 경품을 나눠 주는 추첨 앱입니다. 1~6학년 반별 번호 명단에서 참가할 반을 고르고, 경품과 개수를 넣은 뒤 버튼을 누르면 번호가 굴러가다 당첨자가 학년·반·번호로 수배 전단처럼 나타납니다. 반별로 이름을 붙여 넣으면 번호 대신 이름이 나오고, 결과를 복사할 수 있습니다. 경품 뽑기, 제비뽑기, 랜덤 추첨기와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#080c1f);--ink:light-dark(#0b1030,#eef1ff);--soft:light-dark(#5a6283,#a9b0d6);
+--blue:#1a3fd1;--blue2:light-dark(#e8edff,#141c44);--red:#e8202a;--line:light-dark(#d9def0,#262f5c);--card:light-dark(#ffffff,#10173a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{background:var(--blue);color:#fff;padding:18px max(4vw,16px) 0}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;max-width:1240px;margin:0 auto;padding-bottom:16px}
+header h1{font-size:clamp(28px,4.4vw,46px)}
+header p{margin:4px 0 0;opacity:.85}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.ghost{background:rgba(255,255,255,.14);color:#fff}
+.stripe{height:14px;background:repeating-linear-gradient(90deg,#0b0b10 0 22px,#fff 22px 44px)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#0b1030;color:#fff;border-radius:20px;padding:20px;position:relative;overflow:hidden;min-height:520px;display:flex;flex-direction:column}
+.siren{display:flex;justify-content:center;gap:6px;margin:-20px -20px 16px;height:16px}
+.siren i{flex:1;max-width:120px;border-radius:0 0 10px 10px;background:#3a0a10}
+.siren i:nth-child(2){background:#0a1650}
+.rolling .siren i{animation:sr .35s steps(1) infinite}
+.rolling .siren i:nth-child(2){animation-name:sb}
+@keyframes sr{0%{background:#ff2a35;box-shadow:0 0 30px #ff2a35}50%{background:#3a0a10;box-shadow:none}}
+@keyframes sb{0%{background:#0a1650;box-shadow:none}50%{background:#3d6bff;box-shadow:0 0 30px #3d6bff}}
+.now{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.now small{color:#aeb6e6;display:block}
+.prize-now{font-size:clamp(24px,3.4vw,36px)}
+.left{background:#1a2257;border-radius:999px;padding:6px 14px;font-weight:700;color:#cfd6ff;white-space:nowrap}
+.poster{flex:1;display:grid;place-items:center;margin:16px 0;padding:8px}
+.paper{background:#fff;color:#0b0b10;width:min(100%,440px);border-radius:6px;padding:22px 20px 26px;text-align:center;position:relative;box-shadow:0 18px 0 -6px rgba(0,0,0,.35);transform:rotate(-1.2deg)}
+.paper .head{font-family:"Black Han Sans",sans-serif;font-size:clamp(30px,5vw,46px);letter-spacing:.06em;border-bottom:4px solid #0b0b10;padding-bottom:8px}
+.cls{font-family:"Black Han Sans",sans-serif;font-size:clamp(26px,4.6vw,40px);margin-top:16px;color:var(--blue)}
+.name{font-family:"Black Han Sans",sans-serif;font-size:clamp(56px,11vw,104px);line-height:1.05;word-break:keep-all;overflow-wrap:anywhere}
+.sub{font-weight:700;color:#555b78;min-height:1.5em}
+.gets{margin-top:10px;font-weight:900;font-size:20px;min-height:1.5em}
+.stamp{position:absolute;right:14px;top:110px;border:4px solid var(--red);color:var(--red);font-family:"Black Han Sans",sans-serif;font-size:30px;padding:2px 12px;border-radius:8px;transform:rotate(14deg);opacity:0}
+.won .stamp{opacity:.92;animation:st .35s ease-out}
+@keyframes st{from{transform:rotate(14deg) scale(2.2);opacity:0}}
+.rolling .paper .name,.rolling .paper .cls{color:#7b819e}
+.multi{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:center;margin:16px 0}
+.multi[hidden],.poster[hidden]{display:none}
+.card{background:#fff;color:#0b0b10;border-radius:8px;padding:12px 10px;text-align:center;animation:pop .35s ease-out both}
+.card .c1{font-family:"Black Han Sans",sans-serif;color:var(--blue);font-size:18px}
+.card .c2{font-family:"Black Han Sans",sans-serif;font-size:34px;line-height:1.1;overflow-wrap:anywhere}
+.card .c3{font-weight:900;color:var(--red);font-size:15px}
+.card .c4{font-weight:700;color:#555b78;font-size:13px}
+.card.spin{animation:none;opacity:.55}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.cnt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-weight:700;color:#cfd6ff}
+.cnt input[type=number]{width:76px;flex:none;text-align:center;border:0;border-radius:10px;min-height:44px;background:#fff;color:#0b1030;font-weight:900;font-size:20px}
+.step{background:#1a2257;color:#fff;min-width:44px;padding:0 10px;font-size:18px}
+.presets{display:flex;gap:6px;margin-left:auto}
+.go{display:flex;gap:10px;flex-wrap:wrap}
+.go button{flex:1 1 160px}
+.primary{background:var(--red);color:#fff;font-size:20px;min-height:60px;font-family:"Black Han Sans",sans-serif;font-weight:400}
+.second{background:#1f2a6b;color:#fff}
+.msg{color:#ffb4b8;min-height:1.5em;margin-top:8px;font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{background:#1a2257;color:#dfe4ff;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700}
+.chip[aria-pressed=true]{background:#fff;color:#0b1030}
+.chip:disabled{text-decoration:line-through}
+.panel{display:grid;gap:16px}
+section.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.box h2{font-size:24px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.box h2 span{font-family:"Noto Sans KR",sans-serif;font-size:14px;color:var(--soft);font-weight:700}
+label{font-weight:700;font-size:15px;display:block;margin-bottom:4px}
+textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);resize:vertical;line-height:1.5}
+input[type=text],input[type=number],select{border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;background:var(--bg);width:100%}
+.hint{font-size:14px;color:var(--soft);margin:6px 0 0}
+.grid{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+.grid .g{font-weight:900;font-family:"Black Han Sans",sans-serif;font-size:18px;padding-right:4px;background:none;color:var(--ink);padding:0 6px;min-height:44px}
+.cb{background:var(--blue2);color:var(--ink);text-align:left;display:flex;justify-content:space-between;gap:6px;align-items:center;border:2px solid transparent}
+.cb[aria-pressed=true]{background:var(--blue);color:#fff}
+.cb small{font-weight:700;opacity:.8}
+.cb .nm{font-size:12px;opacity:.85}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.quick button{background:var(--blue2);color:var(--ink);flex:1 1 auto}
+.names{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px;gap:8px;margin-bottom:8px}
+.x{background:var(--blue2);color:var(--ink);padding:0}
+.add{background:var(--blue2);color:var(--ink);width:100%}
+.check{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;margin-top:8px}
+.check input{width:22px;height:22px;accent-color:var(--red)}
+.res{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:340px;overflow:auto}
+.res li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--blue2)}
+.res b{font-size:17px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acts button{background:var(--blue2);color:var(--ink);flex:1 1 auto}
+.acts .danger{color:var(--red)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;color:var(--soft);font-size:14px;font-weight:700}
+.stats b{color:var(--ink);font-size:20px;font-family:"Black Han Sans",sans-serif;font-weight:400;margin-right:2px}
+dialog{border:0;border-radius:16px;padding:22px;background:var(--card);color:var(--ink);max-width:min(92vw,380px)}
+dialog::backdrop{background:rgba(5,8,25,.6)}
+dialog .acts button:last-child{background:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div>
+      <h1>경찰과 도둑 경품 추첨</h1>
+      <p>수고한 모두에게 한 번씩, 공정하게 뽑아요</p>
+    </div>
+    <div class="tools">
+      <button class="ghost" id="soundBtn" type="button" aria-pressed="true">소리 켜짐</button>
+      <button class="ghost" id="fullBtn" type="button">전체 화면</button>
+    </div>
+  </div>
+  <div class="stripe"></div>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <div class="siren" aria-hidden="true"><i></i><i></i></div>
+    <div class="now">
+      <div><small>지금 뽑는 경품</small><div class="prize-now big" id="prizeNow">-</div></div>
+      <div class="left" id="leftInfo">-</div>
+    </div>
+    <div class="chips" id="prizeChips" aria-label="뽑을 경품 고르기"></div>
+    <div class="poster" id="poster">
+      <div class="paper">
+        <div class="head">수배 전단</div>
+        <div class="cls" id="cls">?학년 ?반</div>
+        <div class="name" id="who">누굴까?</div>
+        <div class="sub" id="sub">버튼을 눌러 추첨하세요</div>
+        <div class="gets" id="gets"></div>
+        <div class="stamp">당첨</div>
+      </div>
+    </div>
+    <div class="multi" id="multi" hidden></div>
+    <div class="cnt">
+      <span>한 번에</span>
+      <button type="button" class="step" id="minus" aria-label="한 명 줄이기">−</button>
+      <input type="number" id="howMany" min="1" max="100" value="1" inputmode="numeric" aria-label="뽑을 사람 수">
+      <button type="button" class="step" id="plus" aria-label="한 명 늘리기">+</button>
+      <span>명</span>
+      <span class="presets" id="presets"><button type="button" class="step" data-n="1">1</button><button type="button" class="step" data-n="3">3</button><button type="button" class="step" data-n="5">5</button><button type="button" class="step" data-n="10">10</button></span>
+    </div>
+    <div class="go">
+      <button class="primary" id="drawBtn" type="button">한 명 뽑기</button>
+      <button class="second" id="allBtn" type="button">남은 경품 한꺼번에</button>
+    </div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="panel">
+    <section class="box">
+      <h2>참가하는 반 <span id="countInfo"></span></h2>
+      <div class="grid" id="classGrid"></div>
+      <div class="quick">
+        <button type="button" id="allOn">전교생</button>
+        <button type="button" id="lowOn">1~3학년</button>
+        <button type="button" id="highOn">4~6학년</button>
+        <button type="button" id="allOff">모두 끄기</button>
+      </div>
+      <p class="hint">반을 눌러 켜고 끌 수 있어요. 인원은 2026.9.7 학생수 현황 기준이에요.</p>
+      <div class="names">
+        <details id="nameBox">
+          <summary>반별 이름 넣기 (선택)</summary>
+          <label for="nameClass">반 고르기</label>
+          <select id="nameClass"></select>
+          <label for="nameText" style="margin-top:10px">1번부터 차례로 한 줄에 한 명</label>
+          <textarea id="nameText" placeholder="비워 두면 번호로 나와요"></textarea>
+          <p class="hint" id="nameHint"></p>
+        </details>
+      </div>
+      <label class="check"><input type="checkbox" id="repeat"> 한 사람이 여러 번 당첨될 수 있게</label>
+    </section>
+
+    <section class="box">
+      <h2>경품 <span id="prizeTotal"></span></h2>
+      <div id="prizeRows"></div>
+      <button class="add" id="addPrize" type="button">+ 경품 추가</button>
+      <p class="hint">위에서부터 차례로 뽑아요. 큰 경품은 맨 아래에 두면 마지막까지 두근두근해요. 지금 경품은 예시예요.</p>
+    </section>
+
+    <section class="box">
+      <h2>당첨 결과 <span id="resCount"></span></h2>
+      <ol class="res" id="results"></ol>
+      <div class="stats" id="stats"></div>
+      <div class="acts">
+        <button type="button" id="copyBtn">결과 복사</button>
+        <button type="button" id="undoBtn">마지막 취소</button>
+        <button type="button" id="resetBtn" class="danger">결과 지우기</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <p id="dlgText" style="margin-top:0;font-weight:700"></p>
+  <div class="acts"><button type="button" id="dlgNo">아니요</button><button type="button" id="dlgYes">지우기</button></div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'cnr-raffle-v2';
+const uid = () => Math.random().toString(36).slice(2, 9);
+/* 학생수 현황 (2026.9.7 기준): [학년, 반, 인원] */
+const ROSTER = [[1,1,12],[1,2,13],[2,1,15],[2,2,15],[3,1,25],[3,2,25],[4,1,22],[4,2,23],[5,1,24],[5,2,24],[6,1,20],[6,2,20]];
+const ck = (g, c) => g + '-' + c;
+const DEF = {
+  on: Object.fromEntries(ROSTER.map(([g, c]) => [ck(g, c), true])),
+  names: {}, howMany: 1, repeat: false, sound: true, pick: null, nameClass: '1-1',
+  prizes: [
+    {id: uid(), name: '젤리', qty: 20},
+    {id: uid(), name: '캐릭터 연필', qty: 10},
+    {id: uid(), name: '문화상품권', qty: 3}
+  ],
+  results: []
+};
+
+let S;
+const hot = window.claude?.hot;
+const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nameList = k => (S.names[k] || '').split('\n').map(s => s.trim());
+const clsLabel = p => `${p.g}학년 ${p.c}반`;
+const who = p => p.nm || p.n + '번';
+const full = p => `${clsLabel(p)} ${p.n}번` + (p.nm ? ' ' + p.nm : '');
+
+function people() {
+  const out = [];
+  for (const [g, c, cnt] of ROSTER) {
+    const k = ck(g, c);
+    if (!S.on[k]) continue;
+    const nl = nameList(k);
+    for (let n = 1; n <= cnt; n++) out.push({g, c, n, nm: nl[n - 1] || '', id: `${k}-${n}`});
+  }
+  return out;
+}
+const used = id => S.results.filter(r => r.pid === id).length;
+const remainingPrizes = () => S.prizes.filter(p => p.name.trim() && used(p.id) < p.qty);
+const currentPrize = () => { const r = remainingPrizes(); return r.find(p => p.id === S.pick) || r[0] || null; };
+function pool() {
+  const won = new Set(S.results.map(r => r.id));
+  return people().filter(p => S.repeat || !won.has(p.id));
+}
+function rnd(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+
+let ac;
+function beep(f, d = 0.05, type = 'square', vol = 0.06) {
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    o.connect(g); g.connect(ac.destination);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d);
+    o.start(); o.stop(ac.currentTime + d);
+  } catch (e) {}
+}
+const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.22, 'triangle', 0.12), i * 120));
+
+function setPoster(p, prize, state) {
+  mode(false);
+  $('cls').textContent = p ? clsLabel(p) : '?학년 ?반';
+  $('who').textContent = p ? who(p) : '누굴까?';
+  $('sub').textContent = p ? (p.nm ? p.n + '번' : '') : '버튼을 눌러 추첨하세요';
+  $('gets').textContent = (state === 'won' && prize) ? prize + ' 당첨!' : '';
+  $('poster').classList.toggle('won', state === 'won');
+}
+
+function renderGrid() {
+  const grades = [...new Set(ROSTER.map(r => r[0]))];
+  $('classGrid').innerHTML = grades.map(g =>
+    `<span class="g">${g}학년</span>` + ROSTER.filter(r => r[0] === g).map(([, c, cnt]) => {
+      const k = ck(g, c), named = nameList(k).filter(Boolean).length;
+      return `<button type="button" class="cb" data-k="${k}" aria-pressed="${!!S.on[k]}">${c}반 <small>${cnt}명${named ? ' · 이름 ' + named : ''}</small></button>`;
+    }).join('')
+  ).join('');
+}
+
+function render() {
+  const ppl = people();
+  const onCls = ROSTER.filter(([g, c]) => S.on[ck(g, c)]).length;
+  $('countInfo').textContent = `${onCls}개 반 · ${ppl.length}명`;
+  const totalQty = S.prizes.reduce((a, p) => a + (p.name.trim() ? +p.qty : 0), 0);
+  $('prizeTotal').textContent = `모두 ${totalQty}개`;
+  const cur = currentPrize();
+  const left = remainingPrizes().reduce((a, p) => a + p.qty - used(p.id), 0);
+  $('prizeNow').textContent = cur ? cur.name : (totalQty ? '모두 뽑았어요!' : '경품을 넣어 주세요');
+  $('leftInfo').textContent = `남은 경품 ${left}개 · 후보 ${pool().length}명`;
+  $('prizeChips').innerHTML = S.prizes.filter(p => p.name.trim()).map(p => {
+    const r = p.qty - used(p.id);
+    return `<button type="button" class="chip" data-id="${p.id}" aria-pressed="${!!cur && cur.id === p.id}" ${r <= 0 ? 'disabled' : ''}>${esc(p.name)} ${r}/${p.qty}</button>`;
+  }).join('');
+  $('results').innerHTML = S.results.map(r =>
+    `<li><span><b>${esc(full(r))}</b></span><span>${esc(r.prize)}</span></li>`
+  ).join('') || '<li style="grid-template-columns:1fr;background:none;color:var(--soft)">아직 당첨자가 없어요</li>';
+  $('resCount').textContent = S.results.length ? `${S.results.length}명` : '';
+  const byG = {};
+  for (const r of S.results) byG[r.g] = (byG[r.g] || 0) + 1;
+  $('stats').innerHTML = Object.keys(byG).sort().map(g => `<span><b>${byG[g]}</b>${g}학년</span>`).join('');
+  const busy = $('stage').classList.contains('rolling');
+  const can = !!cur && pool().length > 0 && !busy;
+  $('drawBtn').textContent = (S.howMany | 0) > 1 ? `${S.howMany}명 뽑기` : '한 명 뽑기';
+  $('howMany').value = S.howMany;
+  $('drawBtn').disabled = !can; $('allBtn').disabled = !can;
+  $('undoBtn').disabled = !S.results.length || busy;
+  $('resetBtn').disabled = !S.results.length || busy;
+  $('copyBtn').disabled = !S.results.length;
+  $('soundBtn').textContent = S.sound ? '소리 켜짐' : '소리 꺼짐';
+  $('soundBtn').setAttribute('aria-pressed', S.sound);
+  save();
+}
+
+function renderPrizeRows() {
+  $('prizeRows').innerHTML = S.prizes.map(p => `
+    <div class="row" data-id="${p.id}">
+      <input type="text" id="pn-${p.id}" value="${esc(p.name)}" placeholder="경품 이름" aria-label="경품 이름">
+      <input type="number" id="pq-${p.id}" value="${p.qty}" min="1" max="999" inputmode="numeric" aria-label="개수">
+      <button type="button" class="x" aria-label="${esc(p.name)} 삭제">✕</button>
+    </div>`).join('');
+}
+
+function showNames() {
+  const k = S.nameClass;
+  $('nameText').value = S.names[k] || '';
+  const cnt = ROSTER.find(([g, c]) => ck(g, c) === k)[2];
+  const n = nameList(k).filter(Boolean).length;
+  $('nameHint').textContent = `이 반은 ${cnt}명이에요. 지금 이름 ${n}개가 들어 있어요. 이름이 없는 번호는 번호로 나와요.`;
+}
+
+const say = t => { $('msg').textContent = t; };
+
+function mode(multi) {
+  $('poster').hidden = multi;
+  $('multi').hidden = !multi;
+}
+const cardHtml = (p, prize, i, spin) =>
+  `<div class="card${spin ? ' spin' : ''}" style="animation-delay:${i * 0.12}s"><div class="c1">${esc(clsLabel(p))}</div><div class="c2">${esc(who(p))}</div>${p.nm ? `<div class="c4">${p.n}번</div>` : ''}${prize ? `<div class="c3">${esc(prize)}</div>` : ''}</div>`;
+function showCards(list) {
+  mode(true);
+  $('multi').innerHTML = list.map((r, i) => cardHtml(r, r.prize, i, false)).join('');
+}
+
+/* draws k winners; each takes the current prize in order */
+function draw() {
+  const want = Math.max(1, S.howMany | 0);
+  const list = pool();
+  if (!currentPrize()) return say('남은 경품이 없어요.');
+  if (!list.length) return say('뽑을 학생이 없어요. 참가하는 반을 확인해 주세요.');
+  say('');
+  /* decide winners now, commit after the animation */
+  const picks = [], left = [...list], usedQty = {};
+  const hasLeft = p => p.name.trim() && used(p.id) + (usedQty[p.id] || 0) < p.qty;
+  for (let i = 0; i < want; i++) {
+    const avail = S.prizes.filter(hasLeft);
+    const pr = avail.find(p => p.id === S.pick) || avail[0];
+    if (!pr || !left.length) break;
+    const w = S.repeat ? list[rnd(list.length)] : left.splice(rnd(left.length), 1)[0];
+    usedQty[pr.id] = (usedQty[pr.id] || 0) + 1;
+    picks.push({...w, prize: pr.name, pid: pr.id});
+  }
+  const k = picks.length, multi = want > 1;
+  const stage = $('stage');
+  stage.classList.add('rolling');
+  mode(multi);
+  render();
+  const end = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2600;
+  let t = 0, delay = 55;
+  const finish = () => {
+    stage.classList.remove('rolling');
+    S.results.push(...picks);
+    if (multi) showCards(picks); else setPoster(picks[0], picks[0].prize, 'won');
+    fanfare();
+    if (k < want) say(`${want}명을 뽑으려 했지만 ${k < want && !remainingPrizes().length ? '경품' : '학생'}이 모자라 ${k}명만 뽑았어요.`);
+    render();
+  };
+  const tick = () => {
+    if (t >= end) return finish();
+    if (multi) $('multi').innerHTML = picks.map((_, i) => cardHtml(list[rnd(list.length)], '', i, true)).join('');
+    else setPoster(list[rnd(list.length)], null, '');
+    beep(380 + rnd(300));
+    t += delay; delay *= 1.08;
+    setTimeout(tick, delay);
+  };
+  tick();
+}
+
+function drawAll() {
+  let n = 0;
+  while (true) {
+    const prize = currentPrize(), list = pool();
+    if (!prize || !list.length) break;
+    S.results.push({...list[rnd(list.length)], prize: prize.name, pid: prize.id});
+    n++;
+  }
+  const got = S.results.slice(-n);
+  if (n > 1) showCards(got); else if (n) setPoster(got[0], got[0].prize, 'won');
+  fanfare();
+  say(currentPrize() ? `${n}명을 뽑았는데 학생이 모자라 경품이 남았어요.` : `${n}명을 한꺼번에 뽑았어요. 결과 목록을 확인하세요.`);
+  render();
+}
+
+function ask(text, yes) {
+  const d = $('dlg');
+  $('dlgText').textContent = text;
+  $('dlgYes').onclick = () => { d.close(); yes(); };
+  $('dlgNo').onclick = () => d.close();
+  d.showModal();
+}
+
+function setOn(fn) { for (const [g, c] of ROSTER) S.on[ck(g, c)] = fn(g); renderGrid(); render(); }
+
+function init() {
+  $('nameClass').innerHTML = ROSTER.map(([g, c, cnt]) => `<option value="${ck(g, c)}">${g}학년 ${c}반 (${cnt}명)</option>`).join('');
+  $('nameClass').value = S.nameClass;
+  $('repeat').checked = S.repeat;
+  renderGrid(); renderPrizeRows(); showNames();
+  const last = S.results[S.results.length - 1];
+  if (last) setPoster(last, last.prize, 'won');
+  render();
+
+  $('classGrid').addEventListener('click', e => {
+    const b = e.target.closest('.cb'); if (!b) return;
+    S.on[b.dataset.k] = !S.on[b.dataset.k]; renderGrid(); render();
+  });
+  $('allOn').addEventListener('click', () => setOn(() => true));
+  $('lowOn').addEventListener('click', () => setOn(g => g <= 3));
+  $('highOn').addEventListener('click', () => setOn(g => g >= 4));
+  $('allOff').addEventListener('click', () => setOn(() => false));
+  $('nameClass').addEventListener('change', e => { S.nameClass = e.target.value; showNames(); save(); });
+  $('nameText').addEventListener('input', e => {
+    S.names[S.nameClass] = e.target.value; showNames(); renderGrid(); render();
+  });
+  $('repeat').addEventListener('change', e => { S.repeat = e.target.checked; render(); });
+
+  $('prizeRows').addEventListener('input', e => {
+    const row = e.target.closest('.row'); if (!row) return;
+    const p = S.prizes.find(x => x.id === row.dataset.id);
+    if (e.target.type === 'number') p.qty = Math.max(1, Math.min(999, parseInt(e.target.value) || 1));
+    else p.name = e.target.value;
+    render();
+  });
+  $('prizeRows').addEventListener('click', e => {
+    if (!e.target.classList.contains('x')) return;
+    const id = e.target.closest('.row').dataset.id;
+    S.prizes = S.prizes.filter(x => x.id !== id);
+    renderPrizeRows(); render();
+  });
+  $('addPrize').addEventListener('click', () => {
+    const p = {id: uid(), name: '', qty: 1};
+    S.prizes.push(p); renderPrizeRows(); render();
+    $('pn-' + p.id).focus();
+  });
+  $('prizeChips').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b || b.disabled) return;
+    S.pick = b.dataset.id; render();
+  });
+  $('drawBtn').addEventListener('click', draw);
+  const setN = n => { S.howMany = Math.max(1, Math.min(100, (n | 0) || 1)); render(); };
+  $('minus').addEventListener('click', () => setN(S.howMany - 1));
+  $('plus').addEventListener('click', () => setN(S.howMany + 1));
+  $('howMany').addEventListener('change', e => setN(parseInt(e.target.value)));
+  $('presets').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) setN(+b.dataset.n); });
+  $('allBtn').addEventListener('click', drawAll);
+  $('undoBtn').addEventListener('click', () => {
+    const r = S.results.pop();
+    say(r ? `${full(r)}의 ${r.prize} 당첨을 취소했어요.` : '');
+    const last = S.results[S.results.length - 1];
+    setPoster(last || null, last?.prize, last ? 'won' : '');
+    render();
+  });
+  $('resetBtn').addEventListener('click', () => ask('당첨 결과를 모두 지울까요? 참가 반, 이름, 경품은 그대로 남아요.', () => {
+    S.results = []; S.pick = null; setPoster(null, null, ''); say(''); render();
+  }));
+  $('copyBtn').addEventListener('click', async () => {
+    const txt = S.results.map((r, i) => `${i + 1}. ${full(r)} - ${r.prize}`).join('\n');
+    try { await navigator.clipboard.writeText(txt); say('결과를 복사했어요.'); }
+    catch (e) { say('복사가 막혔어요. 결과 목록을 직접 선택해 복사해 주세요.'); }
+  });
+  $('soundBtn').addEventListener('click', () => { S.sound = !S.sound; render(); });
+  $('fullBtn').addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await $('stage').requestFullscreen();
+    } catch (e) { say('이 화면에서는 전체 화면을 쓸 수 없어요.'); }
+  });
+}
+
+const boot = d => {
+  const src = (d && d.prizes) ? d : (saved && saved.prizes ? saved : {});
+  S = Object.assign(structuredClone(DEF), src);
+  S.on = Object.assign({}, DEF.on, src.on || {});
+  init();
+};
+hot?.snapshot?.(() => S);
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script>
+</body>
+</html>
